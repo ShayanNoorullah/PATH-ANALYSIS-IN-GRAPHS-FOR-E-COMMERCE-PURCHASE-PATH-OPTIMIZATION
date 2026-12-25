@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Purchase Path Explorer · Shayan Noorullah</title>
+<meta name="description" content="Turn e-commerce navigation logs into a directed graph: see how shoppers move between pages, where they drop off, and the most likely route to checkout.">
+<link rel="stylesheet" href="base.css"><link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div><h1>Purchase Path Explorer</h1><p>Graph analysis of how shoppers move through a store, from the first page to checkout.</p></div>
+    <div class="row">
+      <button id="loadSample">Sample data</button>
+      <label class="btn" for="file">Upload CSV</label><input id="file" type="file" accept=".csv,text/csv" hidden>
+    </div>
+  </header>
+
+  <section class="stats" id="stats"></section>
+
+  <section class="layout">
+    <div class="card graphcard">
+      <div class="row between"><h2>Navigation graph</h2><span class="muted small">Line width shows how often shoppers took that step</span></div>
+      <svg id="graph" viewBox="0 0 760 460" role="img" aria-label="Directed navigation graph"></svg>
+    </div>
+    <div class="side">
+      <div class="card">
+        <h2>Route finder</h2>
+        <div class="row"><label for="from">From</label><select id="from"></select><label for="to">To</label><select id="to"></select></div>
+        <div id="routes" class="routes"></div>
+      </div>
+      <div class="card">
+        <h2>Where shoppers leave</h2>
+        <div id="dropoff"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="grid two">
+    <div class="card"><h2>Busiest transitions</h2><table id="edges"></table></div>
+    <div class="card"><h2>Most common journeys</h2><div id="journeys"></div></div>
+  </section>
+
+  <details class="card help">
+    <summary>CSV format</summary>
+    <p class="muted small">One row per click, with the columns <code>UserID,CurrentPage,NextPage,Timestamp</code>. Rows for the same user are joined, in time order, into that shopper's journey. Everything is worked out in your browser; nothing is uploaded.</p>
+  </details>
+
+  <footer class="foot"><span>Shayan Noorullah · Graph Theory project</span><a href="https://github.com/ShayanNoorullah/PATH-ANALYSIS-IN-GRAPHS-FOR-E-COMMERCE-PURCHASE-PATH-OPTIMIZATION">Source on GitHub</a><a href="https://shayannoorullah.tech">shayannoorullah.tech</a></footer>
+</div>
+<script src="sample.js"></script>
+<script src="graph.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
