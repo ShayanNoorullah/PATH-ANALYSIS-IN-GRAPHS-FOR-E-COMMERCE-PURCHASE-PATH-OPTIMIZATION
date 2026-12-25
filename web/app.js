@@ -18,15 +18,22 @@
   }
 
   function layout(g, start) {
-    const depth = new Map([[start, 0]]), q = [start];
-    while (q.length) { const u = q.shift(); for (const e of g.edges) if (e.from === u && !depth.has(e.to)) { depth.set(e.to, depth.get(u) + 1); q.push(e.to); } }
-    let max = Math.max(...depth.values());
-    g.nodes.forEach(n => { if (!depth.has(n)) depth.set(n, ++max); });
+    // Longest-path layering on the graph with its loops broken, so a typical journey reads left to right.
+    // Keep the busiest steps pointing forward: add edges heaviest first, skipping any that would close a loop.
+    const out = new Map(g.nodes.map(n => [n, []]));
+    const reach = (u, t, seen = new Set()) => u === t || (!seen.has(u) && (seen.add(u), out.get(u).some(v => reach(v, t, seen))));
+    [...g.edges].sort((x, y) => y.count - x.count).forEach(e => { if (e.to !== start && !reach(e.to, e.from)) out.get(e.from).push(e.to); });
+    const back = new Set();
+    const depth = new Map(g.nodes.map(n => [n, 0])), order = [], done = new Set();
+    const topo = u => { done.add(u); for (const v of out.get(u)) if (!back.has(u + '\u2192' + v) && !done.has(v)) topo(v); order.push(u); };
+    g.nodes.forEach(n => { if (!done.has(n)) topo(n); });
+    order.reverse().forEach(u => { for (const v of out.get(u)) if (!back.has(u + '\u2192' + v)) depth.set(v, Math.max(depth.get(v), depth.get(u) + 1)); });
     const cols = new Map(); g.nodes.forEach(n => { const d = depth.get(n); if (!cols.has(d)) cols.set(d, []); cols.get(d).push(n); });
-    const W = 760, H = 460, nc = cols.size, pos = new Map();
-    [...cols.keys()].sort((a, b) => a - b).forEach((d, ci) => {
-      const list = cols.get(d), x = nc === 1 ? W / 2 : 70 + ci * (W - 140) / (nc - 1);
-      list.forEach((n, i) => pos.set(n, { x, y: (H - 40) * (i + 1) / (list.length + 1) + 10, depth: d }));
+    const W = 760, H = 460, keys = [...cols.keys()].sort((a, b) => a - b), nc = keys.length, pos = new Map();
+    keys.forEach((d, ci) => {
+      const list = cols.get(d), x = nc === 1 ? W / 2 : 60 + ci * (W - 120) / (nc - 1);
+      const shift = list.length === 1 && ci > 0 && ci < nc - 1 ? (ci % 2 ? -1 : 1) * 95 : 0;
+      list.forEach((n, i) => pos.set(n, { x, y: (H - 40) * (i + 1) / (list.length + 1) + 20 + shift, depth: d }));
     });
     return pos;
   }
@@ -36,7 +43,8 @@
     const maxC = Math.max(...g.edges.map(e => e.count));
     const on = new Set();
     if (highlight) for (let i = 0; i < highlight.length - 1; i++) on.add(highlight[i] + '\u2192' + highlight[i + 1]);
-    let s = '<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="currentColor"/></marker></defs>';
+    const mk = (id, cls) => `<marker id="${id}" class="${cls}" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto-start-reverse"><path d="M0,1L10,5L0,9z"/></marker>`;
+    let s = `<defs>${mk('ah', 'ah')}${mk('ahh', 'ah hot')}</defs>`;
     const pairs = new Set(g.edges.map(e => e.from + '\u2192' + e.to));
     for (const e of g.edges) {
       const a = pos.get(e.from), b = pos.get(e.to), k = e.from + '\u2192' + e.to;
@@ -45,8 +53,8 @@
       const back = b.depth <= a.depth, twin = pairs.has(e.to + '\u2192' + e.from);
       const bend = back ? 90 : twin ? 22 : (Math.abs(dy) < 4 && Math.abs(dx) > 200 ? 40 : 0);
       const mx = (ax + bx) / 2 - dy / len * bend, my = (ay + by) / 2 + dx / len * bend;
-      const w = 1.2 + 6 * e.count / maxC, hot = on.has(k);
-      s += `<g class="edge${hot ? ' hot' : ''}${highlight && !hot ? ' dim' : ''}"><path d="M${ax},${ay} Q${mx},${my} ${bx},${by}" stroke-width="${w}" marker-end="url(#ah)"><title>${esc(e.from)} to ${esc(e.to)}: ${e.count} times (${pct(e.p)} of exits from ${esc(e.from)})</title></path>`;
+      const w = 1.2 + 4.5 * e.count / maxC, hot = on.has(k);
+      s += `<g class="edge${hot ? ' hot' : ''}${highlight && !hot ? ' dim' : ''}"><path d="M${ax},${ay} Q${mx},${my} ${bx},${by}" stroke-width="${w}" marker-end="url(#${hot ? 'ahh' : 'ah'})"><title>${esc(e.from)} to ${esc(e.to)}: ${e.count} times (${pct(e.p)} of exits from ${esc(e.from)})</title></path>`;
       const lx = (ax + 2 * mx + bx) / 4, ly = (ay + 2 * my + by) / 4;
       s += `<text x="${lx}" y="${ly - 4}" class="elabel">${e.count}</text></g>`;
     }

@@ -10,6 +10,7 @@ label.btn{font-size:inherit;color:var(--text)}
 .grid.two{grid-template-columns:1fr 1fr;margin-bottom:16px}
 #graph{width:100%;height:auto;display:block;color:var(--muted)}
 .edge path{fill:none;stroke:var(--muted);opacity:.55;transition:opacity .2s,stroke .2s}
+.ah path{fill:var(--muted)}.ah.hot path{fill:var(--accent)}
 .edge.hot path{stroke:var(--accent);opacity:1;color:var(--accent)}
 .edge.dim path{opacity:.18}.edge.dim text{opacity:.25}
 .elabel{font-size:11px;fill:var(--muted);text-anchor:middle;paint-order:stroke;stroke:var(--panel);stroke-width:4px}
